@@ -3,7 +3,8 @@ import babel from "@rolldown/plugin-babel";
 import { reactCompilerPreset } from "@vitejs/plugin-react";
 import { defineConfig, type PluginOption } from "vite-plus";
 
-const config = getDefaultConfig({ basePath: import.meta.dirname });
+// Unit tests do not serve HTTPS. Keep certificates for dev and Playwright.
+const config = getDefaultConfig({ basePath: import.meta.dirname, useMkcert: !process.env.VITEST });
 
 // The shared config runs the React Compiler through Babel, whose parser rejects the legacy
 // (TypeScript) decorators used by the Inversify services. Swap its Babel plugin for one that

@@ -10,6 +10,7 @@ using SousMarinJaune.Api.Abstractions.Interfaces.Services;
 using SousMarinJaune.Api.Abstractions.Transports.Order;
 using SousMarinJaune.Api.Abstractions.Transports.Order.Payment;
 using SousMarinJaune.Api.Core.Assemblers;
+using SousMarinJaune.Api.Core.Realtime;
 using SousMarinJaune.Api.Sockets.Hubs;
 
 namespace SousMarinJaune.Api.Core.Services;
@@ -66,7 +67,7 @@ internal class OrderService : IOrderService
 		var entity = await _orderRepository.Create(user, config.PaymentEnabled, date);
 
 		var data = _orderAssembler.Convert(entity);
-		await _hubContext.Clients.All.OrderUpdated(data);
+		await _hubContext.NotifyAsync(clients => clients.OrderUpdated(data), _logger);
 
 		return data;
 	}
@@ -87,24 +88,32 @@ internal class OrderService : IOrderService
 
 		await _orderRepository.Delete(orderId);
 		
-		await _hubContext.Clients.All.OrderDeleted(orderId);
+		await _hubContext.NotifyAsync(clients => clients.OrderDeleted(orderId), _logger);
 	}
 
-	public async Task Update(Order order)
+	public async Task<Result<Order>> Update(Order order, string? expectedVersion = null)
 	{
-		using var trace = _logger.Trace($"{Log.F(order.Id)}");
+		using var trace = _logger.Trace($"{Log.F(order.Id)} {Log.F(expectedVersion)}");
 
-		await _orderRepository.Update(_orderAssembler.Convert(order));
-		await _hubContext.Clients.All.OrderUpdated(order);
+		var updated = await _orderRepository.Update(_orderAssembler.Convert(order), expectedVersion);
+		if (!updated.TryGet(out var entity, out var error)) return trace.Fail(error);
 
+		var data = _orderAssembler.Convert(entity);
+		await _hubContext.NotifyAsync(clients => clients.OrderUpdated(data), _logger);
+
+		return data;
 	}
 
-	public async Task UpdateOrderPaymentReceived(Guid idOrder, OrderPaymentType type, double value)
+	public async Task<Result<Order>> UpdateOrderPaymentReceived(Guid idOrder, OrderPaymentType type, double value)
 	{
 		using var trace = _logger.Trace($"{Log.F(idOrder)} {Log.F(type)} {Log.F(value)}");
 
 		var entity = await _orderRepository.UpdateOrderPaymentReceived(idOrder, type, value);
+		if (entity is null) return trace.Fail(new OrderPaymentNotFound());
 
-		await _hubContext.Clients.All.OrderUpdated(_orderAssembler.Convert(entity));
+		var data = _orderAssembler.Convert(entity);
+		await _hubContext.NotifyAsync(clients => clients.OrderUpdated(data), _logger);
+
+		return data;
 	}
 }

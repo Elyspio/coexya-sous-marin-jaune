@@ -64,22 +64,29 @@ public class OrderController : BaseController
 		return NoContent();
 	}
 
+	/// <summary>Replaces an order.</summary>
+	/// <param name="orderId"></param>
+	/// <param name="order"></param>
+	/// <param name="expectedVersion">Version the change is based on: refused with a 409 if the order changed since. Not checked without it.</param>
 	[HttpPut("{orderId:guid}")]
-	[ProducesResponseType(StatusCodes.Status204NoContent)]
+	[ProducesResponseType<Order>(StatusCodes.Status200OK)]
+	[ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+	[ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
 	[AllowAnonymous]
-	public async Task<IActionResult> UpdateOrder(Guid orderId, Order order)
+	public async Task<IActionResult> UpdateOrder(Guid orderId, Order order, [FromQuery] string? expectedVersion = null)
 	{
 		order.Id = orderId;
-		await _orderService.Update(order);
-		return NoContent();
+		var updated = await _orderService.Update(order, expectedVersion);
+		return updated.TryGet(out var saved, out var error) ? Ok(saved) : error.ToActionResult();
 	}
 
 	[HttpPut("{idOrder:guid}/payment/{type}/received")]
 	[ProducesResponseType(StatusCodes.Status204NoContent)]
+	[ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
 	[Authorize(Roles = "admin")]
 	public async Task<IActionResult> UpdateOrderPaymentReceived(Guid idOrder, OrderPaymentType type, [FromBody] double value)
 	{
-		await _orderService.UpdateOrderPaymentReceived(idOrder, type, value);
-		return NoContent();
+		var updated = await _orderService.UpdateOrderPaymentReceived(idOrder, type, value);
+		return updated.TryGet(out _, out var error) ? NoContent() : error.ToActionResult();
 	}
 }

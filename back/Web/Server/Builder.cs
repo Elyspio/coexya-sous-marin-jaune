@@ -11,6 +11,7 @@ using SousMarinJaune.Api.Core.Injections;
 using SousMarinJaune.Api.Db.Injections;
 using SousMarinJaune.Api.Web.Utils;
 using System.Text.Json.Serialization;
+using StackExchange.Redis;
 using SousMarinJaune.Api.ServiceDefaults;
 using SousMarinJaune.Api.Web.Technical.Extensions;
 
@@ -56,7 +57,7 @@ public class ServerBuilder
 		// Setup SPA Serving
 		if (builder.Environment.IsProduction()) Console.WriteLine($"Server in production, serving SPA from {_frontPath} folder");
 
-		builder.Services.AddSignalR(options => { options.EnableDetailedErrors = true; })
+		var signalR = builder.Services.AddSignalR(options => { options.EnableDetailedErrors = true; })
 			.AddJsonProtocol(options =>
 				{
 					options.PayloadSerializerOptions.IncludeFields = true;
@@ -64,7 +65,22 @@ public class ServerBuilder
 				}
 			);
 
-
+		// Several instances: a client connected to one must hear about the changes made through another.
+		// Without a connection string, single instance. A lost Redis only stops the realtime updates.
+		var redis = builder.Configuration.GetConnectionString("Redis");
+		if (!string.IsNullOrWhiteSpace(redis))
+		{
+			signalR.AddStackExchangeRedis(redis, options =>
+			{
+				options.Configuration.ChannelPrefix = RedisChannel.Literal("coexya-sous-marin-jaune");
+				// Fail and connect again on the next use: a connection opened while Redis is down would publish
+				// once it is back, but never receive anything.
+				options.Configuration.AbortOnConnectFail = true;
+				// A master lost in a power cut closes nothing: notice its silence, to follow the Sentinel failover within a minute.
+				options.Configuration.KeepAlive = 5;
+				options.Configuration.AsyncTimeout = 2000;
+			});
+		}
 
 		builder.AddDefaultHealthChecks();
 		

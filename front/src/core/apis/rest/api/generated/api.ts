@@ -75,6 +75,14 @@ export type Drink = typeof Drink[keyof typeof Drink];
 export interface Fries {
     'sauces': Array<SauceWithQuantity>;
 }
+export interface HttpValidationProblemDetails {
+    'type'?: string | null;
+    'title'?: string | null;
+    'status'?: number | null;
+    'detail'?: string | null;
+    'instance'?: string | null;
+    'errors'?: { [key: string]: Array<string>; };
+}
 export interface ObjectId {
     'timestamp'?: number;
     'creationTime'?: string;
@@ -91,6 +99,7 @@ export interface Order {
     'paymentEnabled'?: boolean;
     'price'?: number;
     'id': string;
+    'version'?: string | null;
 }
 
 
@@ -124,6 +133,7 @@ export interface OrderEntity {
     'paymentEnabled'?: boolean;
     'price'?: number;
     'id'?: ObjectId;
+    'version'?: string | null;
 }
 
 
@@ -148,6 +158,15 @@ export const OrderPaymentType = {
 export type OrderPaymentType = typeof OrderPaymentType[keyof typeof OrderPaymentType];
 
 
+export interface ProblemDetails {
+    [key: string]: any;
+
+    'type'?: string | null;
+    'title'?: string | null;
+    'status'?: number | null;
+    'detail'?: string | null;
+    'instance'?: string | null;
+}
 
 export const Sauce = {
     Ketchup: 'Ketchup',
@@ -171,6 +190,11 @@ export interface UserSold {
  * @type V1ConfigUpdateRequest
  */
 export type V1ConfigUpdateRequest = Config | ConfigBase | ConfigEntity;
+
+/**
+ * @type V1OrderCreate409Response
+ */
+export type V1OrderCreate409Response = HttpValidationProblemDetails | ProblemDetails;
 
 
 /**
@@ -431,11 +455,12 @@ export const BackendApiAxiosParamCreator = function (configuration?: Configurati
         /**
          * 
          * @param {string} orderId 
+         * @param {string} [expectedVersion] 
          * @param {Order} [order] 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        v1OrderUpdateOrder: async (orderId: string, order?: Order, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        v1OrderUpdateOrder: async (orderId: string, expectedVersion?: string, order?: Order, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             // verify required parameter 'orderId' is not null or undefined
             assertParamExists('v1OrderUpdateOrder', 'orderId', orderId)
             const localVarPath = `/api/orders/{orderId}`
@@ -451,7 +476,12 @@ export const BackendApiAxiosParamCreator = function (configuration?: Configurati
             const localVarHeaderParameter = {} as any;
             const localVarQueryParameter = {} as any;
 
+            if (expectedVersion !== undefined) {
+                localVarQueryParameter['expectedVersion'] = expectedVersion;
+            }
+
             localVarHeaderParameter['Content-Type'] = 'application/json';
+            localVarHeaderParameter['Accept'] = 'application/json,text/json';
 
             setSearchParams(localVarUrlObj, localVarQueryParameter);
             let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
@@ -491,6 +521,7 @@ export const BackendApiAxiosParamCreator = function (configuration?: Configurati
             const localVarQueryParameter = {} as any;
 
             localVarHeaderParameter['Content-Type'] = 'application/json';
+            localVarHeaderParameter['Accept'] = 'application/json,text/json';
 
             setSearchParams(localVarUrlObj, localVarQueryParameter);
             let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
@@ -731,12 +762,13 @@ export const BackendApiFp = function(configuration?: Configuration) {
         /**
          * 
          * @param {string} orderId 
+         * @param {string} [expectedVersion] 
          * @param {Order} [order] 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async v1OrderUpdateOrder(orderId: string, order?: Order, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.v1OrderUpdateOrder(orderId, order, options);
+        async v1OrderUpdateOrder(orderId: string, expectedVersion?: string, order?: Order, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Order>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.v1OrderUpdateOrder(orderId, expectedVersion, order, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['BackendApi.v1OrderUpdateOrder']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
@@ -883,12 +915,13 @@ export const BackendApiFactory = function (configuration?: Configuration, basePa
         /**
          * 
          * @param {string} orderId 
+         * @param {string} [expectedVersion] 
          * @param {Order} [order] 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        v1OrderUpdateOrder(orderId: string, order?: Order, options?: RawAxiosRequestConfig): AxiosPromise<void> {
-            return localVarFp.v1OrderUpdateOrder(orderId, order, options).then((request) => request(axios, basePath));
+        v1OrderUpdateOrder(orderId: string, expectedVersion?: string, order?: Order, options?: RawAxiosRequestConfig): AxiosPromise<Order> {
+            return localVarFp.v1OrderUpdateOrder(orderId, expectedVersion, order, options).then((request) => request(axios, basePath));
         },
         /**
          * 
@@ -1007,11 +1040,12 @@ export interface BackendApiInterface {
     /**
      * 
      * @param {string} orderId 
+     * @param {string} [expectedVersion] 
      * @param {Order} [order] 
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
-    v1OrderUpdateOrder(orderId: string, order?: Order, options?: RawAxiosRequestConfig): AxiosPromise<void>;
+    v1OrderUpdateOrder(orderId: string, expectedVersion?: string, order?: Order, options?: RawAxiosRequestConfig): AxiosPromise<Order>;
 
     /**
      * 
@@ -1140,12 +1174,13 @@ export class BackendApi extends BaseAPI implements BackendApiInterface {
     /**
      * 
      * @param {string} orderId 
+     * @param {string} [expectedVersion] 
      * @param {Order} [order] 
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      */
-    public v1OrderUpdateOrder(orderId: string, order?: Order, options?: RawAxiosRequestConfig) {
-        return BackendApiFp(this.configuration).v1OrderUpdateOrder(orderId, order, options).then((request) => request(this.axios, this.basePath));
+    public v1OrderUpdateOrder(orderId: string, expectedVersion?: string, order?: Order, options?: RawAxiosRequestConfig) {
+        return BackendApiFp(this.configuration).v1OrderUpdateOrder(orderId, expectedVersion, order, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**

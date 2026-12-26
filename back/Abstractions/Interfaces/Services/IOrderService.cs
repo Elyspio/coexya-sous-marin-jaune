@@ -12,6 +12,6 @@ public interface IOrderService
 	Task<Result<Order>> Create(string user, bool acceptDefer = false);
 	OrderCreationInfo GetCreationInfo();
 	Task Delete(Guid orderId);
-	Task Update(Order order);
-	Task UpdateOrderPaymentReceived(Guid idOrder, OrderPaymentType type, double value);
+	Task<Result<Order>> Update(Order order, string? expectedVersion = null);
+	Task<Result<Order>> UpdateOrderPaymentReceived(Guid idOrder, OrderPaymentType type, double value);
 }

@@ -74,6 +74,9 @@ public class ServerBuilder
 			{
 				options.Configuration.ChannelPrefix = RedisChannel.Literal("coexya-sous-marin-jaune");
 				options.Configuration.AbortOnConnectFail = false;
+				// A master lost in a power cut closes nothing: notice its silence, to follow the Sentinel failover within a minute.
+				options.Configuration.KeepAlive = 5;
+				options.Configuration.AsyncTimeout = 2000;
 			});
 		}
 

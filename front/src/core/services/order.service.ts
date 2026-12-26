@@ -28,8 +28,8 @@ export class OrderService extends BaseService {
 		return this.backendApi.client.v1OrderDelete(id).then(this.unWrapAxios);
 	}
 
-	public updateOrder(order: Order) {
-		return this.backendApi.client.v1OrderUpdateOrder(order.id, order).then(this.unWrapAxios);
+	public updateOrder(order: Order, expectedVersion?: string) {
+		return this.backendApi.client.v1OrderUpdateOrder(order.id, expectedVersion, order).then(this.unWrapAxios);
 	}
 
 	public updatePaymentReceived(idOrder: string, type: OrderPaymentType, value: number) {

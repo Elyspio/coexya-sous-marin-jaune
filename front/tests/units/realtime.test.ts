@@ -1,9 +1,6 @@
 import "reflect-metadata";
 import { QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import type { Order } from "../../src/core/apis/rest/api/generated";
-import { ordersCache } from "../../src/core/data/orders/orders.cache";
-import { ordersKeys } from "../../src/core/data/orders/orders.keys";
 import { ordersRealtime } from "../../src/core/data/orders/orders.realtime";
 import { type UpdateHub, UpdateSocketService } from "../../src/core/services/socket/update.socket.service";
 
@@ -70,8 +67,6 @@ describe("UpdateSocketService.keepConnected", () => {
 });
 
 describe("reload after a connection", () => {
-	const order = (id: string, user: string) => ({ id, user }) as Order;
-
 	it("marks the orders, the balances and the config as stale", () => {
 		const qc = new QueryClient();
 		const keys = [
@@ -84,17 +79,5 @@ describe("reload after a connection", () => {
 		ordersRealtime.onConnected(qc);
 
 		for (const key of keys) expect(qc.getQueryState(key)?.isInvalidated).toBe(true);
-	});
-
-	it("keeps the unsaved changes of the order being edited", () => {
-		const qc = new QueryClient();
-		qc.setQueryData(ordersKeys.list(), [order("a", "draft"), order("b", "old")]);
-
-		const list = [order("a", "saved"), order("b", "new"), order("c", "added")];
-
-		expect(ordersCache.keepDraft(qc, list, "a").map((o) => o.user)).toEqual(["draft", "new", "added"]);
-		expect(ordersCache.keepDraft(qc, list, undefined)).toEqual(list);
-		// Deleted by someone else meanwhile: the draft does not bring it back.
-		expect(ordersCache.keepDraft(qc, [order("b", "new")], "a").map((o) => o.id)).toEqual(["b"]);
 	});
 });

@@ -13,7 +13,8 @@ export const ordersRealtime = {
 		void qc.invalidateQueries({ queryKey: configKeys.current() });
 	},
 	onOrderUpdated(qc: QueryClient, order: Order) {
-		ordersCache.upsert(qc, order);
+		// Already known from the answer of the API: the cache may hold what the user has typed since, such as a copied order.
+		if (!order.version || ordersCache.get(qc, order.id)?.version !== order.version) ordersCache.upsert(qc, order);
 		void qc.invalidateQueries({ queryKey: usersKeys.list() });
 	},
 	onOrderDeleted(qc: QueryClient, id: Order["id"]) {

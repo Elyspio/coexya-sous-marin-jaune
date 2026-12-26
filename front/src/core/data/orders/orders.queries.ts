@@ -13,7 +13,12 @@ export function useOrders(): Order[] {
 	const qc = useQueryClient();
 	const query = useQuery({
 		queryKey: ordersKeys.list(),
-		queryFn: async () => ordersCache.keepDraft(qc, await getService(OrderService).getAll(), useClientStore.getState().altering?.order),
+		queryFn: () =>
+			ordersCache.load(
+				qc,
+				() => getService(OrderService).getAll(),
+				() => useClientStore.getState().altering?.order
+			),
 	});
 	return query.data ?? EMPTY;
 }

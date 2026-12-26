@@ -8,6 +8,7 @@ using SousMarinJaune.Api.Abstractions.Interfaces.Services;
 using SousMarinJaune.Api.Abstractions.Transports.Order.Payment;
 using SousMarinJaune.Api.Abstractions.Transports.User;
 using SousMarinJaune.Api.Core.Assemblers;
+using SousMarinJaune.Api.Core.Realtime;
 using SousMarinJaune.Api.Sockets.Hubs;
 using System.Collections.Concurrent;
 
@@ -36,7 +37,7 @@ internal class UserService : IUserService
 
 		var orders = _orderAssembler.Convert(entities);
 
-		await Task.WhenAll(orders.Select(_hubContext.Clients.All.OrderUpdated));
+		await _hubContext.NotifyAsync(clients => Task.WhenAll(orders.Select(clients.OrderUpdated)), _logger);
 
 	}
 

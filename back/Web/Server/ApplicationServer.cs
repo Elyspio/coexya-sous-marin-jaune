@@ -52,6 +52,18 @@ public static class ApplicationServer
 			ResponseWriter = UIResponseWriter.WriteHealthCheckUIResponse,
 		}).AllowAnonymous();
 
+		// Kubernetes probes. They leave out the restaurant website and Redis: every instance shares them,
+		// so their failure would remove all the pods at once.
+		application.MapHealthChecks("/alive", new HealthCheckOptions
+		{
+			Predicate = check => check.Tags.Contains("live")
+		}).AllowAnonymous();
+		application.MapHealthChecks("/ready", new HealthCheckOptions
+		{
+			Predicate = check => check.Tags.Contains("ready"),
+			ResponseWriter = UIResponseWriter.WriteHealthCheckUIResponse
+		}).AllowAnonymous();
+
 		application.UseAuthentication();
 		application.UseAuthorization();
 

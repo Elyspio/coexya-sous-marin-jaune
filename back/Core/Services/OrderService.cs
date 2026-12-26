@@ -10,6 +10,7 @@ using SousMarinJaune.Api.Abstractions.Interfaces.Services;
 using SousMarinJaune.Api.Abstractions.Transports.Order;
 using SousMarinJaune.Api.Abstractions.Transports.Order.Payment;
 using SousMarinJaune.Api.Core.Assemblers;
+using SousMarinJaune.Api.Core.Realtime;
 using SousMarinJaune.Api.Sockets.Hubs;
 
 namespace SousMarinJaune.Api.Core.Services;
@@ -66,7 +67,7 @@ internal class OrderService : IOrderService
 		var entity = await _orderRepository.Create(user, config.PaymentEnabled, date);
 
 		var data = _orderAssembler.Convert(entity);
-		await _hubContext.Clients.All.OrderUpdated(data);
+		await _hubContext.NotifyAsync(clients => clients.OrderUpdated(data), _logger);
 
 		return data;
 	}
@@ -87,7 +88,7 @@ internal class OrderService : IOrderService
 
 		await _orderRepository.Delete(orderId);
 		
-		await _hubContext.Clients.All.OrderDeleted(orderId);
+		await _hubContext.NotifyAsync(clients => clients.OrderDeleted(orderId), _logger);
 	}
 
 	public async Task Update(Order order)
@@ -95,8 +96,7 @@ internal class OrderService : IOrderService
 		using var trace = _logger.Trace($"{Log.F(order.Id)}");
 
 		await _orderRepository.Update(_orderAssembler.Convert(order));
-		await _hubContext.Clients.All.OrderUpdated(order);
-
+		await _hubContext.NotifyAsync(clients => clients.OrderUpdated(order), _logger);
 	}
 
 	public async Task UpdateOrderPaymentReceived(Guid idOrder, OrderPaymentType type, double value)
@@ -105,6 +105,6 @@ internal class OrderService : IOrderService
 
 		var entity = await _orderRepository.UpdateOrderPaymentReceived(idOrder, type, value);
 
-		await _hubContext.Clients.All.OrderUpdated(_orderAssembler.Convert(entity));
+		await _hubContext.NotifyAsync(clients => clients.OrderUpdated(_orderAssembler.Convert(entity)), _logger);
 	}
 }

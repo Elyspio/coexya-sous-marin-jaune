@@ -69,6 +69,14 @@ Useful frontend scripts:
 dotnet test --solution SousMarinJaune.Api.slnx
 ```
 
+## Running several instances
+
+The API can run on several instances behind a load balancer, without session affinity:
+
+- `ConnectionStrings:Redis` (optional) shares the SignalR messages between the instances, on channels prefixed with `coexya-sous-marin-jaune`. Without it, run a single instance. When Redis is down only the realtime updates stop.
+- `/alive` is the liveness probe (no dependency) and `/ready` the readiness probe (MongoDB only). `/health` also checks the restaurant website: do not use it as a probe, its failure would remove every instance.
+- The front connects with WebSockets only, reconnects by itself and then reloads its data.
+
 ## Project layout
 
 ```

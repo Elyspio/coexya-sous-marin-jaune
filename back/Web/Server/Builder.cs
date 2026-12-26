@@ -11,6 +11,7 @@ using SousMarinJaune.Api.Core.Injections;
 using SousMarinJaune.Api.Db.Injections;
 using SousMarinJaune.Api.Web.Utils;
 using System.Text.Json.Serialization;
+using StackExchange.Redis;
 using SousMarinJaune.Api.ServiceDefaults;
 using SousMarinJaune.Api.Web.Technical.Extensions;
 
@@ -56,7 +57,7 @@ public class ServerBuilder
 		// Setup SPA Serving
 		if (builder.Environment.IsProduction()) Console.WriteLine($"Server in production, serving SPA from {_frontPath} folder");
 
-		builder.Services.AddSignalR(options => { options.EnableDetailedErrors = true; })
+		var signalR = builder.Services.AddSignalR(options => { options.EnableDetailedErrors = true; })
 			.AddJsonProtocol(options =>
 				{
 					options.PayloadSerializerOptions.IncludeFields = true;
@@ -64,7 +65,17 @@ public class ServerBuilder
 				}
 			);
 
-
+		// Several instances: a client connected to one must hear about the changes made through another.
+		// Without a connection string, single instance. A lost Redis must not prevent the start.
+		var redis = builder.Configuration.GetConnectionString("Redis");
+		if (!string.IsNullOrWhiteSpace(redis))
+		{
+			signalR.AddStackExchangeRedis(redis, options =>
+			{
+				options.Configuration.ChannelPrefix = RedisChannel.Literal("coexya-sous-marin-jaune");
+				options.Configuration.AbortOnConnectFail = false;
+			});
+		}
 
 		builder.AddDefaultHealthChecks();
 		

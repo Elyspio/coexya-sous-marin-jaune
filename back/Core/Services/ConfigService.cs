@@ -7,6 +7,7 @@ using SousMarinJaune.Api.Abstractions.Interfaces.Hubs;
 using SousMarinJaune.Api.Abstractions.Interfaces.Repositories;
 using SousMarinJaune.Api.Abstractions.Interfaces.Services;
 using SousMarinJaune.Api.Abstractions.Transports.Config;
+using SousMarinJaune.Api.Core.Realtime;
 using SousMarinJaune.Api.Sockets.Hubs;
 
 namespace SousMarinJaune.Api.Core.Services;
@@ -38,8 +39,7 @@ public class ConfigService : IConfigService
 		var entity = await _configRepository.Update(config);
 
 		var data = entity.Adapt<Config>();
-		await _hubContext.Clients.All.ConfigUpdated(data);
-
+		await _hubContext.NotifyAsync(clients => clients.ConfigUpdated(data), _logger);
 
 		return data;
 	}
@@ -48,12 +48,8 @@ public class ConfigService : IConfigService
 	{
 		using var trace = _logger.Trace();
 
-		var entity = await _configRepository.Get();
+		var entity = await _configRepository.Get() ?? await _configRepository.Create(DefaultConfig);
 
-		var data = entity == default
-			? await Update(DefaultConfig)
-			: entity.Adapt<Config>();
-
-		return data;
+		return entity.Adapt<Config>();
 	}
 }

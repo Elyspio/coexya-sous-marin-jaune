@@ -17,6 +17,6 @@ public class DatabaseModule : IDotnetModule
 			.WithSingletonLifetime()
 		);
 		
-		services.AddHealthChecks().AddMongoDb((sp) => new MongoContext(sp.GetRequiredService<IConfiguration>()).MongoDatabase);
+		services.AddHealthChecks().AddMongoDb((sp) => new MongoContext(sp.GetRequiredService<IConfiguration>()).MongoDatabase, tags: ["ready"]);
 	}
 }

@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json.Nodes;
 using MongoDB.Driver;
 using Shouldly;
 using SousMarinJaune.Api.Tests.Fixtures;
@@ -82,23 +84,67 @@ public sealed class MultiInstanceTests(MongoDbFixture mongo) : IAsyncLifetime
 	}
 
 	[Fact]
-	public async Task Instance_started_while_redis_is_down_serves_orders_then_recovers_realtime()
+	public async Task Instances_started_while_redis_is_down_serve_orders_then_receive_once_it_is_back()
 	{
+		// A port of its own: Docker gives another random port to a restarted container.
 		var port = ApiInstance.GetFreePort();
-		await using var api = await ApiInstance.StartAsync(MongoUrl(), $"127.0.0.1:{port}", Ct);
+		await using var first = await ApiInstance.StartAsync(MongoUrl(), $"127.0.0.1:{port}", Ct);
+		await using var second = await ApiInstance.StartAsync(MongoUrl(), $"127.0.0.1:{port}", Ct);
+		await using var client = second.KeepConnected();
 
-		await api.CreateOrderAsync("Alice", Ct);
-		(await api.Http.GetAsync("/ready", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+		// Longer than a connection attempt (5 s): the instances must not recover thanks to the first one.
+		var watch = Stopwatch.StartNew();
+		while (watch.Elapsed < TimeSpan.FromSeconds(12))
+		{
+			await first.CreateOrderAsync("Alice", Ct);
+			await second.CreateOrderAsync("Bob", Ct);
+			await Task.Delay(500, Ct);
+		}
+
+		(await first.Http.GetAsync("/ready", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
 
 		await using var redis = new RedisBuilder("redis:8").WithPortBinding(port, 6379).Build();
 		await redis.StartAsync(Ct);
-		await using var client = await api.ConnectAsync(Ct);
+
 		await Eventually.TrueAsync(async () =>
 		{
-			var order = await api.CreateOrderAsync("Bob", Ct);
+			var order = await first.CreateOrderAsync("Carol", Ct);
 			await Task.Delay(500, Ct);
 			return client.CountUpdates(order) == 1;
-		}, TimeSpan.FromSeconds(60), Ct);
+		}, TimeSpan.FromSeconds(30), Ct);
+	}
+
+	[Fact]
+	public async Task Requests_do_not_wait_for_a_lost_mongodb_connection()
+	{
+		var direct = new MongoUrlBuilder(MongoUrl());
+		await using var proxy = new FreezableProxy(direct.Server.Host, direct.Server.Port);
+		direct.Server = new MongoServerAddress("127.0.0.1", proxy.Port);
+		await using var api = await ApiInstance.StartAsync(direct.ToString(), null, Ct);
+		await api.CreateOrderAsync("Alice", Ct);
+
+		proxy.FreezeOpenConnections();
+		var watch = Stopwatch.StartNew();
+		using var response = await api.Http.GetAsync("/api/orders", Ct);
+
+		response.StatusCode.ShouldBe(HttpStatusCode.OK);
+		watch.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(20));
+	}
+
+	[Fact]
+	public async Task Stale_order_is_refused_by_the_other_instance_unless_the_front_gives_no_version()
+	{
+		await using var first = await ApiInstance.StartAsync(MongoUrl(), null, Ct);
+		await using var second = await ApiInstance.StartAsync(MongoUrl(), null, Ct);
+		var id = await first.CreateOrderAsync("Alice", Ct);
+		var order = (await first.Http.GetFromJsonAsync<JsonArray>("/api/orders", Ct))!.Single()!.AsObject();
+		var version = order["version"]!.GetValue<string>();
+
+		(await first.Http.PutAsJsonAsync($"/api/orders/{id}?expectedVersion={version}", order, Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+		(await second.Http.PutAsJsonAsync($"/api/orders/{id}?expectedVersion={version}", order, Ct)).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+
+		// A tab opened before the versions sends back the whole order, old version included, but no expected version.
+		(await second.Http.PutAsJsonAsync($"/api/orders/{id}", order, Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
 	}
 
 	[Fact]

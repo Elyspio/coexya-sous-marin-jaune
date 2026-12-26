@@ -83,16 +83,29 @@ public sealed class ApiInstance : IAsyncDisposable
 	/// <summary>Same connection as the front: WebSockets only, without negotiation.</summary>
 	public async Task<HubClient> ConnectAsync(CancellationToken ct)
 	{
-		var connection = new HubConnectionBuilder()
+		var connection = CreateConnection();
+		var client = new HubClient(connection);
+		await connection.StartAsync(ct);
+		return client;
+	}
+
+	/// <summary>Same as the front: connects, and connects again when the connection closes, until it is disposed.</summary>
+	public HubClient KeepConnected()
+	{
+		var client = new HubClient(CreateConnection());
+		client.KeepConnected();
+		return client;
+	}
+
+	private HubConnection CreateConnection()
+	{
+		return new HubConnectionBuilder()
 			.WithUrl(new Uri(Http.BaseAddress!, "/ws/update"), options =>
 			{
 				options.SkipNegotiation = true;
 				options.Transports = HttpTransportType.WebSockets;
 			})
 			.Build();
-		var client = new HubClient(connection);
-		await connection.StartAsync(ct);
-		return client;
 	}
 
 	/// <summary>Power cut: the process gets no signal and closes nothing.</summary>
@@ -121,6 +134,7 @@ public sealed class ApiInstance : IAsyncDisposable
 public sealed class HubClient : IAsyncDisposable
 {
 	private readonly HubConnection _connection;
+	private readonly CancellationTokenSource _stop = new();
 	private readonly ConcurrentQueue<Guid> _updated = new();
 
 	public HubClient(HubConnection connection)
@@ -131,7 +145,30 @@ public sealed class HubClient : IAsyncDisposable
 
 	public int CountUpdates(Guid order) => _updated.Count(id => id == order);
 
-	public ValueTask DisposeAsync() => _connection.DisposeAsync();
+	public void KeepConnected() => _ = KeepConnectedAsync();
+
+	private async Task KeepConnectedAsync()
+	{
+		while (!_stop.IsCancellationRequested)
+		{
+			try
+			{
+				if (_connection.State == HubConnectionState.Disconnected) await _connection.StartAsync(_stop.Token);
+			}
+			catch (Exception e) when (e is not OperationCanceledException)
+			{
+				// The instance refuses the connection for now: next attempt below.
+			}
+
+			await Task.Delay(500, CancellationToken.None);
+		}
+	}
+
+	public async ValueTask DisposeAsync()
+	{
+		await _stop.CancelAsync();
+		await _connection.DisposeAsync();
+	}
 }
 
 public static class Eventually

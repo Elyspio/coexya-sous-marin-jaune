@@ -66,14 +66,16 @@ public class ServerBuilder
 			);
 
 		// Several instances: a client connected to one must hear about the changes made through another.
-		// Without a connection string, single instance. A lost Redis must not prevent the start.
+		// Without a connection string, single instance. A lost Redis only stops the realtime updates.
 		var redis = builder.Configuration.GetConnectionString("Redis");
 		if (!string.IsNullOrWhiteSpace(redis))
 		{
 			signalR.AddStackExchangeRedis(redis, options =>
 			{
 				options.Configuration.ChannelPrefix = RedisChannel.Literal("coexya-sous-marin-jaune");
-				options.Configuration.AbortOnConnectFail = false;
+				// Fail and connect again on the next use: a connection opened while Redis is down would publish
+				// once it is back, but never receive anything.
+				options.Configuration.AbortOnConnectFail = true;
 				// A master lost in a power cut closes nothing: notice its silence, to follow the Sentinel failover within a minute.
 				options.Configuration.KeepAlive = 5;
 				options.Configuration.AsyncTimeout = 2000;

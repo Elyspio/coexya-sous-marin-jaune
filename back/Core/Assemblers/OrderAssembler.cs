@@ -9,7 +9,9 @@ public class OrderAssembler : BaseAssembler<Order, OrderEntity>
 {
 	public override Order Convert(OrderEntity obj)
 	{
-		return obj.Adapt<Order>();
+		var order = obj.Adapt<Order>();
+		order.Version ??= Order.InitialVersion;
+		return order;
 	}
 
 	public override OrderEntity Convert(Order obj)

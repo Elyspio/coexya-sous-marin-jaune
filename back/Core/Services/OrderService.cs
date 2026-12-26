@@ -91,20 +91,29 @@ internal class OrderService : IOrderService
 		await _hubContext.NotifyAsync(clients => clients.OrderDeleted(orderId), _logger);
 	}
 
-	public async Task Update(Order order)
+	public async Task<Result<Order>> Update(Order order, string? expectedVersion = null)
 	{
-		using var trace = _logger.Trace($"{Log.F(order.Id)}");
+		using var trace = _logger.Trace($"{Log.F(order.Id)} {Log.F(expectedVersion)}");
 
-		await _orderRepository.Update(_orderAssembler.Convert(order));
-		await _hubContext.NotifyAsync(clients => clients.OrderUpdated(order), _logger);
+		var updated = await _orderRepository.Update(_orderAssembler.Convert(order), expectedVersion);
+		if (!updated.TryGet(out var entity, out var error)) return trace.Fail(error);
+
+		var data = _orderAssembler.Convert(entity);
+		await _hubContext.NotifyAsync(clients => clients.OrderUpdated(data), _logger);
+
+		return data;
 	}
 
-	public async Task UpdateOrderPaymentReceived(Guid idOrder, OrderPaymentType type, double value)
+	public async Task<Result<Order>> UpdateOrderPaymentReceived(Guid idOrder, OrderPaymentType type, double value)
 	{
 		using var trace = _logger.Trace($"{Log.F(idOrder)} {Log.F(type)} {Log.F(value)}");
 
 		var entity = await _orderRepository.UpdateOrderPaymentReceived(idOrder, type, value);
+		if (entity is null) return trace.Fail(new OrderPaymentNotFound());
 
-		await _hubContext.NotifyAsync(clients => clients.OrderUpdated(_orderAssembler.Convert(entity)), _logger);
+		var data = _orderAssembler.Convert(entity);
+		await _hubContext.NotifyAsync(clients => clients.OrderUpdated(data), _logger);
+
+		return data;
 	}
 }

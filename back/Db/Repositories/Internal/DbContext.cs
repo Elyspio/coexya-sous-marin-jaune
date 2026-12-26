@@ -16,6 +16,8 @@ public class MongoContext
 
 		var url = new MongoUrl(connectionString);
 		var settings = MongoClientSettings.FromUrl(url);
+		// The driver waits forever by default: a primary lost in a power cut closes nothing and would hold the requests.
+		if (!connectionString.Contains("socketTimeout", StringComparison.OrdinalIgnoreCase)) settings.SocketTimeout = TimeSpan.FromSeconds(10);
 		settings.ClusterConfigurator = cluster => cluster.Subscribe(new MongoDbActivityEventSubscriber());
 		var client = new MongoClient(settings);
 

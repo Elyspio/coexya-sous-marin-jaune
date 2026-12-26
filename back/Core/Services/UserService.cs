@@ -16,6 +16,8 @@ namespace SousMarinJaune.Api.Core.Services;
 
 internal class UserService : IUserService
 {
+	private const int MaxAttempts = 5;
+
 	private readonly IHubContext<UpdateHub, IUpdateHub> _hubContext;
 	private readonly ILogger<UserService> _logger;
 	private readonly OrderAssembler _orderAssembler;
@@ -68,25 +70,28 @@ internal class UserService : IUserService
 	{
 		using var trace = _logger.Trace($"{Log.F(user)}");
 
-		var orders = await _orderRepository.GetForUser(user);
-		var prices = orders.Where(order => order.PaymentEnabled).Sum(order => order.Price);
-		var payments = orders.Where(order => order.PaymentEnabled).Sum(order => order.Payments.Sum(p => p.Amount));
-		var delta = payments - prices;
-
-		// Only if some money is missing
-		if (delta < 0)
+		// Read again when the order changed meanwhile: a payment added by someone else must not be counted twice.
+		for (var attempt = 0; attempt < MaxAttempts; attempt++)
 		{
-			var lastOrder = orders.Last();
-			lastOrder.Payments.Add(new()
+			var orders = (await _orderRepository.GetForUser(user)).Where(order => order.PaymentEnabled).ToList();
+			var missing = Math.Round(orders.Sum(order => order.Price) - orders.Sum(order => order.Payments.Sum(p => p.Amount)), 3);
+
+			// Only if some money is missing
+			if (missing <= 0) return;
+
+			var updated = await _orderRepository.AddPayment(orders.Last(), new()
 			{
-				Amount = -delta,
-				Received = -delta,
+				Amount = missing,
+				Received = missing,
 				Type = OrderPaymentType.Admin
 			});
+			if (updated is null) continue;
 
-			await _orderRepository.Update(lastOrder);
+			await _hubContext.NotifyAsync(clients => clients.OrderUpdated(_orderAssembler.Convert(updated)), _logger);
+			return;
 		}
 
+		throw new InvalidOperationException($"The orders of {user} keep changing, no payment added");
 	}
 
 	public async Task SoldAllUsers()

@@ -10,4 +10,7 @@ public class OrderEntity : OrderBase
 	[BsonId]
 	[BsonRepresentation(BsonType.ObjectId)]
 	public ObjectId Id { get; init; }
+
+	/// <summary>Changes on each write. Missing on the orders last written by a release without versions.</summary>
+	public string? Version { get; set; }
 }

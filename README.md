@@ -76,6 +76,7 @@ The API can run on several instances behind a load balancer, without session aff
 - `ConnectionStrings:Redis` (optional) shares the SignalR messages between the instances, on channels prefixed with `coexya-sous-marin-jaune`. Without it, run a single instance. When Redis is down only the realtime updates stop.
 - `/alive` is the liveness probe (no dependency) and `/ready` the readiness probe (MongoDB only). `/health` also checks the restaurant website: do not use it as a probe, its failure would remove every instance.
 - The front connects with WebSockets only, reconnects by itself and then reloads its data.
+- Each write of an order changes its `version`. `PUT /api/orders/{id}?expectedVersion=…` answers 409 when the order changed since that version. Without the parameter (a tab opened before the versions), it is not checked.
 
 ## Project layout
 

@@ -8,6 +8,11 @@ export const ordersCache = {
 	setList(qc: QueryClient, list: Order[]) {
 		qc.setQueryData<Order[]>(ordersKeys.list(), list);
 	},
+	/** The order being edited lives in the cache until it is saved: a reload must not undo what the user typed. */
+	keepDraft(qc: QueryClient, list: Order[], editedId: Order["id"] | undefined) {
+		const draft = qc.getQueryData<Order[]>(ordersKeys.list())?.find((o) => o.id === editedId);
+		return draft ? list.map((o) => (o.id === draft.id ? draft : o)) : list;
+	},
 	upsert(qc: QueryClient, order: Order) {
 		qc.setQueryData<Order[]>(ordersKeys.list(), (old) => {
 			if (!old) return [order];

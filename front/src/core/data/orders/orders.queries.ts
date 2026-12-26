@@ -1,16 +1,19 @@
 import { useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Order, OrderCreationInfo } from "@apis/rest/api/generated";
 import { getService } from "../api/services";
 import { OrderService } from "@services/order.service";
 import { ordersKeys } from "./orders.keys";
+import { ordersCache } from "./orders.cache";
+import { useClientStore } from "@/core/store/clientStore";
 
 const EMPTY: Order[] = [];
 
 export function useOrders(): Order[] {
+	const qc = useQueryClient();
 	const query = useQuery({
 		queryKey: ordersKeys.list(),
-		queryFn: () => getService(OrderService).getAll(),
+		queryFn: async () => ordersCache.keepDraft(qc, await getService(OrderService).getAll(), useClientStore.getState().altering?.order),
 	});
 	return query.data ?? EMPTY;
 }

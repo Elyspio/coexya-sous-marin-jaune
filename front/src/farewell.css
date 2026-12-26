@@ -1,0 +1,72 @@
+@font-face {
+	font-family: Geist;
+	src: url("@fontsource/geist-sans/files/geist-sans-latin-400-normal.woff2") format("woff2");
+	font-display: swap;
+}
+
+@font-face {
+	font-family: Geist;
+	src: url("@fontsource/geist-sans/files/geist-sans-latin-800-normal.woff2") format("woff2");
+	font-weight: 800;
+	font-display: swap;
+}
+
+body {
+	margin: 0;
+	min-height: 100svh;
+	display: flex;
+	flex-direction: column;
+	background: linear-gradient(#bce9f4, #fff4dc 65%, #ffd1a0);
+	color: #123b56;
+	font:
+		clamp(1rem, 1.35vw, 1.25rem) / 1.55 Geist,
+		sans-serif;
+	text-align: center;
+}
+
+main {
+	margin: auto;
+	padding: clamp(2rem, 6svh, 5rem) 1rem 0;
+}
+
+h1 {
+	margin: 0 0 0.4em;
+	font-size: clamp(1.88rem, 7.9vw, min(6rem, 10svh));
+	font-weight: 800;
+	letter-spacing: -0.055em;
+	line-height: 1.02;
+	text-wrap: balance;
+}
+
+p {
+	max-width: 53ch;
+	margin: 0.85em auto 0;
+	text-wrap: balance;
+}
+
+strong {
+	font-weight: 800;
+}
+
+.sea {
+	display: block;
+	width: 100%;
+	height: max(245px, 43svh, 11.34vw);
+	flex: none;
+}
+
+.sub {
+	transform: translate(485px, 187px) scale(0.72);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.sub {
+		animation: departure 12s ease-out;
+	}
+
+	@keyframes departure {
+		from {
+			transform: translate(402px, 196px) scale(0.94);
+		}
+	}
+}

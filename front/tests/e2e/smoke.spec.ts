@@ -1,31 +1,11 @@
 import { expect, test } from "@playwright/test";
 
-test.beforeEach(async ({ page }) => {
+test("la page de clôture remplace les commandes", async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: "reduce" });
 	await page.goto("/");
-	await page.evaluate(() => localStorage.clear());
-	await page.reload();
-});
-
-test("la topbar et l'écran principal s'affichent", async ({ page }) => {
-	await expect(page.getByText("Sous-marin Jaune", { exact: true })).toBeVisible();
-	await expect(page.getByRole("button", { name: "Aujourd'hui" })).toBeVisible();
-	await expect(page.getByRole("button", { name: "Historique" })).toBeVisible();
-	// Sans prénom saisi, la création est désactivée.
-	await expect(page.getByRole("button", { name: "Nouvelle commande" })).toBeDisabled();
-});
-
-test("le bouton de thème bascule clair / sombre", async ({ page }) => {
-	const html = page.locator("html");
-	await expect(html).toHaveClass("dark");
-	await page.getByRole("button", { name: "Basculer le thème" }).click();
-	await expect(html).toHaveClass("light");
-	await page.getByRole("button", { name: "Basculer le thème" }).click();
-	await expect(html).toHaveClass("dark");
-});
-
-test("la navigation Aujourd'hui / Historique change le titre", async ({ page }) => {
-	await page.getByRole("button", { name: "Aujourd'hui" }).click();
-	await expect(page.getByRole("heading", { name: "Commandes du midi" })).toBeVisible();
-	await page.getByRole("button", { name: "Historique" }).click();
-	await expect(page.getByRole("heading", { name: "Toutes les commandes" })).toBeVisible();
+	await expect(page.getByRole("heading", { name: /Le Sous-Marin Jaune\s*tire sa révérence/ })).toBeVisible();
+	await expect(page.getByText(/site de Limonest/)).toBeVisible();
+	await expect(page.getByText(/Merci pour ces deux années/)).toBeVisible();
+	await expect(page.getByRole("button")).toHaveCount(0);
+	await expect(page.locator(".sub")).toHaveCSS("animation-name", "none");
 });

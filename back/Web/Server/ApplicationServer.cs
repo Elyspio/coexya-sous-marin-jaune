@@ -1,7 +1,5 @@
-﻿using HealthChecks.UI.Client;
+using HealthChecks.UI.Client;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
-using SousMarinJaune.Api.Sockets.Hubs;
-using SousMarinJaune.Api.Web.Technical.Extensions;
 
 namespace SousMarinJaune.Api.Web.Server;
 
@@ -12,14 +10,18 @@ public static class ApplicationServer
 		application.UseResponseCompression();
 		application.UseResponseCaching();
 
-		application.UseSwaggerWithVersioning();
+		// Retired endpoints must also reject requests from tabs opened before closure.
+		application.Use(async (context, next) =>
+		{
+			var path = context.Request.Path;
+			if (path.StartsWithSegments("/api") || path.StartsWithSegments("/ws") || path.StartsWithSegments("/swagger"))
+			{
+				context.Response.StatusCode = StatusCodes.Status410Gone;
+				return;
+			}
 
-		// Setup Controllers
-		application.MapControllers();
-
-
-		application.MapHub<UpdateHub>("/ws/update").AllowAnonymous();
-
+			await next(context);
+		});
 
 		Serilog.Log.Logger.Information("Application started");
 

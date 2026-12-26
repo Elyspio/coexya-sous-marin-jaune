@@ -1,15 +1,68 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr">
 	<head>
 		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="theme-color" content="#bce9f4" />
 		<link href="/favicon.ico" rel="icon" />
 		<link href="/manifest.json" rel="manifest" />
-		<script src="/conf.js"></script>
-		<meta content="width=device-width, initial-scale=1.0" name="viewport" />
-		<title>Sous Marin Jaune V2</title>
+		<link href="/src/farewell.css" rel="stylesheet" />
+		<title>Le Sous-Marin Jaune tire sa révérence</title>
 	</head>
 	<body>
-		<div id="root"></div>
-		<script src="/src/index.tsx" type="module"></script>
+		<main>
+			<h1>Le Sous-Marin Jaune<br />tire sa révérence.</h1>
+			<p>Après deux belles années ensemble, l’aventure s’arrête ici. Le Sous-Marin Jaune ne propose désormais plus ses produits sur le site de Limonest.</p>
+			<p>Merci à toutes et à tous pour vos commandes, votre bonne humeur et tous ces moments de convivialité.</p>
+			<p><strong>Merci pour ces deux années passées ensemble&nbsp;!</strong> 💛</p>
+		</main>
+		<svg class="sea" viewBox="-1000 0 3000 340" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+			<defs>
+				<linearGradient id="water" x2="0" y2="1">
+					<stop stop-color="#57caca" />
+					<stop offset="1" stop-color="#06668a" />
+				</linearGradient>
+				<path id="gull" d="M-16 -5 Q-5 -6 0 2 Q5 -6 16 -5" fill="none" stroke="#15415b" stroke-width="2.6" stroke-linecap="round" />
+				<g id="window" stroke="#123b56" stroke-width="3">
+					<circle r="11" fill="#fff3ba" />
+					<circle r="6" fill="#2589a6" />
+					<circle cx="-2" cy="-2" r="2" fill="white" stroke="none" />
+				</g>
+			</defs>
+			<circle cx="560" cy="145" r="78" fill="#ffb267" />
+			<path fill="#fff4dd" d="M195 104h207q-6-12-34-10q-13-19-38-11q-33-54-78 3q-35-4-57 18M612 114h186q-28-15-47-10q-33-43-70-6q-21-5-30 9z" />
+			<use href="#gull" transform="translate(417 73) rotate(-12)" />
+			<use href="#gull" transform="translate(449 51) scale(.66)" />
+			<use href="#gull" transform="translate(466 88) rotate(13) scale(.5)" />
+			<path fill="#6db9bc" d="M-1000 106Q-650 135-380 109T0 106Q94 90 177 135T370 164H-1000M2000 105Q1600 150 1380 105T1000 105Q898 93 838 119T663 165H2000" />
+			<path fill="url(#water)" d="M-1000 152q250 35 500 0t500 0Q135 142 300 154T610 153T1000 151q250 38 500 0t500 0V340H-1000Z" />
+			<path fill="#ffefb5" opacity=".85" d="M480 157h157l-50 5 35 4-124 3 48-6zM512 177l88-3-18 4 25 3-99 1zM538 192h49l-19 4h-43zM535 211l66-2-29 5z" />
+			<g class="sub">
+				<g stroke="#123b56" stroke-width="4" stroke-linejoin="round" fill="#ffce25">
+					<path d="M-73 4l-16-16v35l16-10M-53 6l-24-30h17l28 24M-17-24v-14q0-6 7-6h23q7 0 7 6v14" />
+					<path d="M-4-44v-14q0-7 7-7h11v9H5v12z" />
+					<path d="M12-67h6v13h-6z" fill="#fa8153" />
+					<rect x="-72" y="-25" width="147" height="62" rx="31" />
+					<path d="M-50-15q5-3 14-3h39" stroke="#fff4a3" stroke-linecap="round" />
+				</g>
+				<use href="#window" x="-29" />
+				<use href="#window" />
+				<use href="#window" x="29" />
+				<path d="M-129 20q25-9 54-3t60 0t56 0t63-1l-5 25h-202z" fill="#36b5bc" />
+				<path d="M-129 20q25-9 54-3t60 0t56 0t63-1" fill="none" stroke="#ddfff6" stroke-width="4" stroke-linecap="round" />
+			</g>
+			<path fill="#36b5bc" d="M-1000 202q250 35 500 0t500 0Q121 180 260 204T515 211T775 202T1000 196q250 38 500 0t500 0V260H-1000Z" />
+			<path fill="#1695ab" d="M-1000 243q250 35 500 0t500 0Q98 257 222 229T500 238T780 232T1000 244q250 38 500 0t500 0V340H-1000Z" />
+			<path fill="#087797" d="M-1000 269q250 35 500 0t500 0Q129 245 280 282T533 280T780 276T1000 264q250 38 500 0t500 0V340H-1000Z" />
+			<path fill="#075675" d="M-1000 317q250 35 500 0t500 0Q146 347 303 312T624 315T1000 304q250 38 500 0t500 0V340H-1000Z" />
+			<path
+				fill="none"
+				stroke="#aff4e7"
+				stroke-width="3"
+				stroke-linecap="round"
+				opacity=".72"
+				d="M302 183h53m-92 10h28m352-14h74m-39 9h15M391 224q34 6 72 4m103-5h34m-23 32h55m-190 42q31 0 66-9m-196-31h23m406 8h47"
+			/>
+		</svg>
 	</body>
 </html>

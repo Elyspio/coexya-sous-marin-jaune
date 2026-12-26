@@ -1,6 +1,6 @@
 {
-	"short_name": "Sous Marin Jaune V2",
-	"name": "Sous Marin Jaune V2",
+	"short_name": "Le Sous-Marin Jaune",
+	"name": "Le Sous-Marin Jaune",
 	"icons": [
 		{
 			"src": "favicon.ico",
@@ -20,6 +20,6 @@
 	],
 	"start_url": ".",
 	"display": "standalone",
-	"theme_color": "#000000",
-	"background_color": "#ffffff"
+	"theme_color": "#bce9f4",
+	"background_color": "#bce9f4"
 }
